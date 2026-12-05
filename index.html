@@ -2,113 +2,609 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>Demirin Allotropik Yapıları (BCC & FCC)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saf Demirin Allotropik Fazları — İnteraktif Simülasyon</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
-    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
-    th, td { border: 1px solid #d1d5db; padding: 0.65rem 0.8rem; text-align: left; }
-    th { background: #f3f4f6; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
-    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; text-align: center; }
-    canvas { background: #0f172a; border-radius: 6px; width: 100%; height: 260px; }
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warm: #f97316;
+      --danger: #ef4444;
+      --martensite: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    h1 { font-size: 1.45rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    /* Kontrol Paneli */
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .slider-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+    .temp-readout {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--warm);
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #334155; border-color: #475569; }
+    button.quench {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: var(--martensite);
+      color: #e9d5ff;
+      font-weight: 600;
+    }
+    button.quench:hover { background: rgba(168, 85, 247, 0.32); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--warm);
+      cursor: pointer;
+      margin: 0.4rem 0 0.2rem;
+    }
+    .ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Ana Izgara: 3D Kafes + Sıcaklık-Faz Çizelgesi */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 840px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    canvas#latticeCanvas {
+      width: 100%;
+      height: 330px;
+      background: #060a14;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.7rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Faz Özellik Kartları & Sıcaklık Çubuğu */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+    .phase-bar {
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .phase-bar.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .phase-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .phase-bar-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-top: auto;
+    }
+    .metric-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.55rem 0.7rem;
+    }
+    .metric-label { font-size: 0.74rem; color: var(--muted); }
+    .metric-val { font-size: 0.95rem; font-weight: 600; margin-top: 0.1rem; }
+
+    /* Referans Tablosu */
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: #0f172a; color: var(--muted); font-weight: 600; }
+    tr.active-row { background: rgba(56, 189, 248, 0.12); }
+    tr:last-child td { border-bottom: none; }
   </style>
 </head>
 <body>
-  <h1>Saf Demirin Allotropik Fazları</h1>
-  <table>
-    <thead>
-      <tr>
-        <th>Faz Adı</th>
-        <th>Kristal Kafes</th>
-        <th>Sıcaklık Aralığı (°C)</th>
-        <th>Manyetik Özellik</th>
-        <th>Karbon Çözünürlüğü ve Özellikler</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>α-Demir (Alfa / Ferrit)</strong></td>
-        <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
-        <td>912 °C'ye kadar</td>
-        <td>768 °C'ye kadar <strong>ferromanyetik</strong>; üzerinde <strong>paramanyetik</strong></td>
-        <td>Oda sıcaklığında karbonu çok az çözer (maks. %0,008 C, 727 °C'de maks. %0,022 C); sünektir.</td>
-      </tr>
-      <tr>
-        <td><strong>γ-Demir (Gama / Oustenit)</strong></td>
-        <td><strong>YMK</strong> (FCC - Yüzey Merkezli Kübik)</td>
-        <td>912 °C – 1394 °C</td>
-        <td>Paramanyetik</td>
-        <td>Karbonu yüksek oranda çözer (1147 °C'de maks. %2,14 C); atom paketlenme faktörü 0,74'tür.</td>
-      </tr>
-      <tr>
-        <td><strong>δ-Demir (Delta Ferrit)</strong></td>
-        <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
-        <td>1394 °C – 1538 °C (ergime)</td>
-        <td>Paramanyetik</td>
-        <td>Alfa demirle aynı kafes tipine sahiptir; 1495 °C'de maks. %0,09 C çözer.</td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Saf Demirin Allotropik Yapıları (Fe)</h1>
+        <div class="subtitle">Sıcaklığa bağlı kristal kafes dönüşümleri, Curie noktası, karbon çözünürlüğü ve martenzitik su verme simülasyonu</div>
+      </div>
+    </header>
 
-  <div class="grid">
-    <div class="card">
-      <h3>BCC (HMK) — α ve δ Demirden</h3>
-      <canvas id="bccCanvas" width="320" height="260"></canvas>
-    </div>
-    <div class="card">
-      <h3>FCC (YMK) — γ Demirden</h3>
-      <canvas id="fccCanvas" width="320" height="260"></canvas>
-    </div>
+    <!-- Sıcaklık Kontrolü -->
+    <section class="controls">
+      <div class="slider-header">
+        <div>
+          <span style="color: var(--muted); font-size: 0.85rem;">Sıcaklık:</span>
+          <span class="temp-readout" id="tempDisplay">25 °C</span>
+        </div>
+        <div class="presets">
+          <button onclick="setTemp(25)">Oda Sıcaklığı (25 °C)</button>
+          <button onclick="setTemp(768)">A₂ Curie (768 °C)</button>
+          <button onclick="setTemp(1050)">γ-Oustenit (1050 °C)</button>
+          <button onclick="setTemp(1450)">δ-Ferrit (1450 °C)</button>
+          <button onclick="setTemp(1560)">Ergime (&gt;1538 °C)</button>
+          <button class="quench" onclick="triggerQuench()">❄ Hızlı Soğutma / Su Ver (Martenzit)</button>
+        </div>
+      </div>
+      <input type="range" id="tempSlider" min="0" max="1600" value="25" />
+      <div class="ticks">
+        <span>0 °C</span>
+        <span>768 °C (A₂ Curie)</span>
+        <span>912 °C (A₃)</span>
+        <span>1394 °C (A₄)</span>
+        <span>1538 °C (Ergime)</span>
+      </div>
+    </section>
+
+    <!-- Simülasyon ve Faz Bilgisi -->
+    <section class="main-grid">
+      <div class="card">
+        <div class="card-title">
+          <span id="canvasTitle">α-Demir (Alfa Ferrit) — HMK (BCC)</span>
+          <span class="badge" id="magneticBadge" style="background: rgba(249,115,22,0.2); color: #fdba74;">Ferromanyetik</span>
+        </div>
+        <canvas id="latticeCanvas" width="540" height="330"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#e2e8f0"></i> Köşe Fe Atomu</span>
+          <span><i class="dot" style="background:#f97316"></i> Merkez / Yüzey Fe Atomu</span>
+          <span><i class="dot" style="background:#22c55e"></i> Ara Yer Karbon (C) Atomu</span>
+          <span id="spinLegend">🧲 Oklar: Manyetik Spin Hizalanması</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Allotropik Faz Geçişleri</div>
+        <div class="timeline">
+          <div class="phase-bar active" id="bar-alpha" onclick="setTemp(400)">
+            <div class="phase-bar-top"><span>α-Demir (Alfa / Ferrit)</span><span>&lt; 912 °C</span></div>
+            <div class="phase-bar-sub">HMK (BCC) • 768 °C altında ferromanyetik • Maks. %0,022 C</div>
+          </div>
+          <div class="phase-bar" id="bar-gamma" onclick="setTemp(1100)">
+            <div class="phase-bar-top"><span>γ-Demir (Gama / Oustenit)</span><span>912 – 1394 °C</span></div>
+            <div class="phase-bar-sub">YMK (FCC) • Paramanyetik • Maks. %2,14 C (yüksek çözünürlük)</div>
+          </div>
+          <div class="phase-bar" id="bar-delta" onclick="setTemp(1450)">
+            <div class="phase-bar-top"><span>δ-Demir (Delta Ferrit)</span><span>1394 – 1538 °C</span></div>
+            <div class="phase-bar-sub">HMK (BCC) • Paramanyetik • Maks. %0,09 C</div>
+          </div>
+          <div class="phase-bar" id="bar-liquid" onclick="setTemp(1560)">
+            <div class="phase-bar-top"><span>Sıvı Demir</span><span>&gt; 1538 °C</span></div>
+            <div class="phase-bar-sub">Uzun erimli kristal düzen kaybolur (Amorf/Sıvı hareket)</div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-box">
+            <div class="metric-label">Kristal Kafes Tipi</div>
+            <div class="metric-val" id="mLattice">HMK (BCC)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Atom Paketlenme Faktörü (APF)</div>
+            <div class="metric-val" id="mAPF">0,68 (Birim hücre: 2 atom)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Maks. Karbon Çözünürlüğü</div>
+            <div class="metric-val" id="mCarbon">%0,008 – %0,022 C</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Manyetik Durum</div>
+            <div class="metric-val" id="mMag">Ferromanyetik (&lt; 768 °C)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Karşılaştırma Tablosu -->
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Faz Adı</th>
+            <th>Kristal Kafes</th>
+            <th>Sıcaklık Aralığı (°C)</th>
+            <th>Manyetik Özellik</th>
+            <th>Karbon Çözünürlüğü ve Mühendislik Özelliği</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="row-alpha" class="active-row">
+            <td><strong>α-Demir (Alfa / Ferrit)</strong></td>
+            <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
+            <td>912 °C'ye kadar</td>
+            <td>768 °C'ye kadar <strong>ferromanyetik</strong>; üzerinde <strong>paramanyetik</strong></td>
+            <td>Oda sıcaklığında karbonu çok az çözer (maks. %0,008 C, 727 °C'de maks. %0,022 C); yumuşak ve sünektir.</td>
+          </tr>
+          <tr id="row-gamma">
+            <td><strong>γ-Demir (Gama / Oustenit)</strong></td>
+            <td><strong>YMK</strong> (FCC - Yüzey Merkezli Kübik)</td>
+            <td>912 °C – 1394 °C</td>
+            <td>Paramanyetik</td>
+            <td>Geniş ara yer boşlukları sayesinde karbonu yüksek oranda çözer (1147 °C'de maks. %2,14 C); APF = 0,74.</td>
+          </tr>
+          <tr id="row-delta">
+            <td><strong>δ-Demir (Delta Ferrit)</strong></td>
+            <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
+            <td>1394 °C – 1538 °C (ergime)</td>
+            <td>Paramanyetik</td>
+            <td>Alfa demirle aynı kafes tipine sahiptir; 1495 °C'de maks. %0,09 C çözer.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   </div>
 
   <script>
-    function drawLattice(canvasId, isFCC) {
-      const canvas = document.getElementById(canvasId);
-      const ctx = canvas.getContext("2d");
-      const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => [x, y, z])));
-      const faceCenters = isFCC ? [
-        [0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]
-      ] : [[0,0,0]];
-      const atoms = [...corners.map(p => ({ p, center: false })), ...faceCenters.map(p => ({ p, center: true }))];
-      const edges = [
-        [0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]
-      ];
-      let angle = 0.5;
+    const slider = document.getElementById("tempSlider");
+    const tempDisplay = document.getElementById("tempDisplay");
+    const canvas = document.getElementById("latticeCanvas");
+    const ctx = canvas.getContext("2d");
 
-      function project([x, y, z]) {
-        const cosA = Math.cos(angle), sinA = Math.sin(angle);
-        const rx = x * cosA - z * sinA;
-        const rz = x * sinA + z * cosA;
-        const ry = y * 0.85 - rz * 0.35;
-        const scale = 52;
-        return [canvas.width / 2 + rx * scale, canvas.height / 2 + ry * scale, rz];
+    let currentTemp = 25;
+    let isMartensite = false;
+    let angle = 0.55;
+
+    // Sıvı faz için rastgele hareket eden atomlar
+    const liquidAtoms = Array.from({ length: 18 }, () => ({
+      x: (Math.random() - 0.5) * 2.2,
+      y: (Math.random() - 0.5) * 1.8,
+      z: (Math.random() - 0.5) * 2.2,
+      vx: (Math.random() - 0.5) * 0.035,
+      vy: (Math.random() - 0.5) * 0.035,
+      vz: (Math.random() - 0.5) * 0.035,
+      spin: Math.random() * Math.PI * 2
+    }));
+
+    function getPhaseState(T) {
+      if (isMartensite) {
+        return {
+          id: "martensite",
+          title: "Martenzit (Su Verilmiş Çelik) — HMT (BCT)",
+          lattice: "HMT / BCT (Tetragonal)",
+          apf: "~0,68 (c/a ekseni uzamış)",
+          carbon: "Aşırı doymuş C (kafeste hapis)",
+          mag: "Ferromanyetik",
+          badgeText: "Zorlanmış Kafes (Sert)",
+          badgeBg: "rgba(168,85,247,0.22)",
+          badgeColor: "#e9d5ff",
+          ferromagnetic: true
+        };
       }
+      if (T < 912) {
+        const ferro = T < 768;
+        return {
+          id: "alpha",
+          title: "α-Demir (Alfa Ferrit) — HMK (BCC)",
+          lattice: "HMK (BCC)",
+          apf: "0,68 (2 atom / hücre)",
+          carbon: "Maks. %0,008 – %0,022 C",
+          mag: ferro ? "Ferromanyetik (< 768 °C)" : "Paramanyetik (> 768 °C Curie)",
+          badgeText: ferro ? "Ferromanyetik" : "Paramanyetik (A₂ Üstü)",
+          badgeBg: ferro ? "rgba(249,115,22,0.22)" : "rgba(148,163,184,0.2)",
+          badgeColor: ferro ? "#fdba74" : "#cbd5e1",
+          ferromagnetic: ferro
+        };
+      }
+      if (T < 1394) {
+        return {
+          id: "gamma",
+          title: "γ-Demir (Gama Oustenit) — YMK (FCC)",
+          lattice: "YMK (FCC)",
+          apf: "0,74 (4 atom / hücre)",
+          carbon: "Yüksek: Maks. %2,14 C",
+          mag: "Paramanyetik",
+          badgeText: "Paramanyetik • Yüksek C",
+          badgeBg: "rgba(56,189,248,0.2)",
+          badgeColor: "#7dd3fc",
+          ferromagnetic: false
+        };
+      }
+      if (T <= 1538) {
+        return {
+          id: "delta",
+          title: "δ-Demir (Delta Ferrit) — HMK (BCC)",
+          lattice: "HMK (BCC)",
+          apf: "0,68 (2 atom / hücre)",
+          carbon: "Maks. %0,09 C (1495 °C)",
+          mag: "Paramanyetik",
+          badgeText: "Paramanyetik • Yüksek Sıcaklık",
+          badgeBg: "rgba(239,68,68,0.2)",
+          badgeColor: "#fca5a5",
+          ferromagnetic: false
+        };
+      }
+      return {
+        id: "liquid",
+        title: "Sıvı Demir — Ergime Noktası Aşıldı (> 1538 °C)",
+        lattice: "Kristal Düzen Yok (Sıvı)",
+        apf: "Düzensiz / Akışkan",
+        carbon: "Tam çözünürlük",
+        mag: "Paramanyetik",
+        badgeText: "Sıvı Faz",
+        badgeBg: "rgba(239,68,68,0.28)",
+        badgeColor: "#fecaca",
+        ferromagnetic: false
+      };
+    }
 
-      function render() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const projCorners = corners.map(project);
-        ctx.strokeStyle = "#64748b";
-        ctx.lineWidth = 1.2;
-        for (const [a, b] of edges) {
+    function updateUI() {
+      const state = getPhaseState(currentTemp);
+      tempDisplay.textContent = isMartensite ? `${currentTemp} °C (Su Verildi)` : `${currentTemp} °C`;
+      document.getElementById("canvasTitle").textContent = state.title;
+
+      const badge = document.getElementById("magneticBadge");
+      badge.textContent = state.badgeText;
+      badge.style.background = state.badgeBg;
+      badge.style.color = state.badgeColor;
+
+      document.getElementById("mLattice").textContent = state.lattice;
+      document.getElementById("mAPF").textContent = state.apf;
+      document.getElementById("mCarbon").textContent = state.carbon;
+      document.getElementById("mMag").textContent = state.mag;
+
+      ["alpha", "gamma", "delta", "liquid"].forEach(id => {
+        const bar = document.getElementById(`bar-${id}`);
+        if (bar) bar.classList.toggle("active", state.id === id);
+        const row = document.getElementById(`row-${id}`);
+        if (row) row.classList.toggle("active-row", state.id === id);
+      });
+    }
+
+    function setTemp(val) {
+      isMartensite = false;
+      currentTemp = val;
+      slider.value = val;
+      updateUI();
+    }
+
+    function triggerQuench() {
+      // Oustenitten veya yüksek sıcaklıktan ani soğutma
+      currentTemp = 25;
+      slider.value = 25;
+      isMartensite = true;
+      updateUI();
+    }
+
+    slider.addEventListener("input", (e) => {
+      isMartensite = false;
+      currentTemp = Number(e.target.value);
+      updateUI();
+    });
+
+    function project([x, y, z], stretchY = 1) {
+      const sy = y * stretchY;
+      const cosA = Math.cos(angle), sinA = Math.sin(angle);
+      const rx = x * cosA - z * sinA;
+      const rz = x * sinA + z * cosA;
+      const ry = sy * 0.85 - rz * 0.34;
+      const scale = 68;
+      return [canvas.width / 2 + rx * scale, canvas.height / 2 + ry * scale, rz];
+    }
+
+    function drawSpinArrow(x, y, up, randomAngle) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (!up) ctx.rotate(randomAngle);
+      ctx.strokeStyle = up ? "#facc15" : "#64748b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 11);
+      ctx.lineTo(0, -11);
+      ctx.lineTo(-3.5, -7);
+      ctx.moveTo(0, -11);
+      ctx.lineTo(3.5, -7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const state = getPhaseState(currentTemp);
+      // Termal titreşim genliği sıcaklıkla artar
+      const thermalVib = isMartensite ? 0.004 : (currentTemp / 1600) * 0.045;
+
+      if (state.id === "liquid") {
+        for (const a of liquidAtoms) {
+          a.x += a.vx; a.y += a.vy; a.z += a.vz;
+          if (Math.abs(a.x) > 1.2) a.vx *= -1;
+          if (Math.abs(a.y) > 1.0) a.vy *= -1;
+          if (Math.abs(a.z) > 1.2) a.vz *= -1;
+          const [px, py] = project([a.x, a.y, a.z]);
           ctx.beginPath();
-          ctx.moveTo(projCorners[a][0], projCorners[a][1]);
-          ctx.lineTo(projCorners[b][0], projCorners[b][1]);
-          ctx.stroke();
-        }
-        const drawn = atoms.map(a => ({ ...a, pr: project(a.p) })).sort((a, b) => a.pr[2] - b.pr[2]);
-        for (const item of drawn) {
-          ctx.beginPath();
-          ctx.arc(item.pr[0], item.pr[1], item.center ? 9 : 7, 0, Math.PI * 2);
-          ctx.fillStyle = item.center ? (isFCC ? "#38bdf8" : "#f97316") : "#e2e8f0";
+          ctx.arc(px, py, 10, 0, Math.PI * 2);
+          ctx.fillStyle = "#ef4444";
           ctx.fill();
         }
-        angle += 0.012;
+        angle += 0.008;
         requestAnimationFrame(render);
+        return;
       }
-      render();
+
+      const stretchY = isMartensite ? 1.32 : 1.0; // BCT c-ekseni uzaması
+      const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => [x, y, z])));
+      const edges = [[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+
+      const projCorners = corners.map(c => project(c, stretchY));
+      ctx.strokeStyle = isMartensite ? "#a855f7" : "#475569";
+      ctx.lineWidth = 1.4;
+      for (const [a, b] of edges) {
+        ctx.beginPath();
+        ctx.moveTo(projCorners[a][0], projCorners[a][1]);
+        ctx.lineTo(projCorners[b][0], projCorners[b][1]);
+        ctx.stroke();
+      }
+
+      const atoms = [];
+      corners.forEach((p, idx) => {
+        atoms.push({ p, type: "corner", spinSeed: idx * 1.7 + currentTemp * 0.05 });
+      });
+
+      if (state.id === "gamma") {
+        // YMK (FCC): 6 yüzey merkezi + ara yer karbon atomları
+        const faces = [[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]];
+        faces.forEach((p, idx) => atoms.push({ p, type: "inner", spinSeed: idx * 2.3 + currentTemp * 0.05 }));
+        // Oktahedral boşluklarda çözünen karbon atomları
+        const carbons = [[0,0,0], [1,0,0.5], [-1,0,-0.5]];
+        carbons.forEach(p => atoms.push({ p, type: "carbon" }));
+      } else {
+        // HMK (BCC) veya HMT (BCT): 1 hacim merkezi atomu
+        atoms.push({ p: [0, 0, 0], type: "inner", spinSeed: 0.4 });
+        if (isMartensite) {
+          // BCT kafeste c-ekseni boyunca sıkışmış karbon atomu
+          atoms.push({ p: [0, 0.55, 0], type: "carbon" });
+        }
+      }
+
+      const drawn = atoms.map(item => {
+        const jitter = item.type === "carbon" ? 0 : thermalVib;
+        const jp = [
+          item.p[0] + (Math.random() - 0.5) * jitter,
+          item.p[1] + (Math.random() - 0.5) * jitter,
+          item.p[2] + (Math.random() - 0.5) * jitter
+        ];
+        return { ...item, pr: project(jp, stretchY) };
+      }).sort((a, b) => a.pr[2] - b.pr[2]);
+
+      for (const item of drawn) {
+        const [x, y] = item.pr;
+        ctx.beginPath();
+        if (item.type === "carbon") {
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#22c55e";
+          ctx.fill();
+        } else {
+          ctx.arc(x, y, item.type === "inner" ? 11 : 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = item.type === "inner"
+            ? (state.id === "gamma" ? "#38bdf8" : (isMartensite ? "#c084fc" : "#f97316"))
+            : "#e2e8f0";
+          ctx.fill();
+          drawSpinArrow(x, y, state.ferromagnetic, item.spinSeed + performance.now() * 0.004);
+        }
+      }
+
+      angle += 0.01;
+      requestAnimationFrame(render);
     }
-    drawLattice("bccCanvas", false);
-    drawLattice("fccCanvas", true);
+
+    updateUI();
+    render();
   </script>
 </body>
 </html>
