@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Demirin Allotropik Yapıları (BCC & FCC)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
+    th, td { border: 1px solid #d1d5db; padding: 0.65rem 0.8rem; text-align: left; }
+    th { background: #f3f4f6; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; text-align: center; }
+    canvas { background: #0f172a; border-radius: 6px; width: 100%; height: 260px; }
+  </style>
+</head>
+<body>
+  <h1>Saf Demirin Allotropik Fazları</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Faz Adı</th>
+        <th>Kristal Kafes</th>
+        <th>Sıcaklık Aralığı (°C)</th>
+        <th>Manyetik Özellik</th>
+        <th>Karbon Çözünürlüğü ve Özellikler</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>α-Demir (Alfa / Ferrit)</strong></td>
+        <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
+        <td>912 °C'ye kadar</td>
+        <td>768 °C'ye kadar <strong>ferromanyetik</strong>; üzerinde <strong>paramanyetik</strong></td>
+        <td>Oda sıcaklığında karbonu çok az çözer (maks. %0,008 C, 727 °C'de maks. %0,022 C); sünektir.</td>
+      </tr>
+      <tr>
+        <td><strong>γ-Demir (Gama / Oustenit)</strong></td>
+        <td><strong>YMK</strong> (FCC - Yüzey Merkezli Kübik)</td>
+        <td>912 °C – 1394 °C</td>
+        <td>Paramanyetik</td>
+        <td>Karbonu yüksek oranda çözer (1147 °C'de maks. %2,14 C); atom paketlenme faktörü 0,74'tür.</td>
+      </tr>
+      <tr>
+        <td><strong>δ-Demir (Delta Ferrit)</strong></td>
+        <td><strong>HMK</strong> (BCC - Hacim Merkezli Kübik)</td>
+        <td>1394 °C – 1538 °C (ergime)</td>
+        <td>Paramanyetik</td>
+        <td>Alfa demirle aynı kafes tipine sahiptir; 1495 °C'de maks. %0,09 C çözer.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid">
+    <div class="card">
+      <h3>BCC (HMK) — α ve δ Demirden</h3>
+      <canvas id="bccCanvas" width="320" height="260"></canvas>
+    </div>
+    <div class="card">
+      <h3>FCC (YMK) — γ Demirden</h3>
+      <canvas id="fccCanvas" width="320" height="260"></canvas>
+    </div>
+  </div>
+
+  <script>
+    function drawLattice(canvasId, isFCC) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const corners = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => [x, y, z])));
+      const faceCenters = isFCC ? [
+        [0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]
+      ] : [[0,0,0]];
+      const atoms = [...corners.map(p => ({ p, center: false })), ...faceCenters.map(p => ({ p, center: true }))];
+      const edges = [
+        [0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]
+      ];
+      let angle = 0.5;
+
+      function project([x, y, z]) {
+        const cosA = Math.cos(angle), sinA = Math.sin(angle);
+        const rx = x * cosA - z * sinA;
+        const rz = x * sinA + z * cosA;
+        const ry = y * 0.85 - rz * 0.35;
+        const scale = 52;
+        return [canvas.width / 2 + rx * scale, canvas.height / 2 + ry * scale, rz];
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const projCorners = corners.map(project);
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.2;
+        for (const [a, b] of edges) {
+          ctx.beginPath();
+          ctx.moveTo(projCorners[a][0], projCorners[a][1]);
+          ctx.lineTo(projCorners[b][0], projCorners[b][1]);
+          ctx.stroke();
+        }
+        const drawn = atoms.map(a => ({ ...a, pr: project(a.p) })).sort((a, b) => a.pr[2] - b.pr[2]);
+        for (const item of drawn) {
+          ctx.beginPath();
+          ctx.arc(item.pr[0], item.pr[1], item.center ? 9 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = item.center ? (isFCC ? "#38bdf8" : "#f97316") : "#e2e8f0";
+          ctx.fill();
+        }
+        angle += 0.012;
+        requestAnimationFrame(render);
+      }
+      render();
+    }
+    drawLattice("bccCanvas", false);
+    drawLattice("fccCanvas", true);
+  </script>
+</body>
+</html>
